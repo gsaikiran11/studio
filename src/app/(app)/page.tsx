@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo } from 'react';
 import { Plus, Minus, Trash2, Search, Barcode, ShoppingBasket, Printer } from 'lucide-react';
 import { useInventory } from '@/contexts/inventory-context';
 import type { BillItem, InventoryItem } from '@/types';
@@ -12,16 +12,27 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
 import { PrintableBill } from '@/components/printable-bill';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from '@/components/ui/dialog';
 
 export default function BillingPage() {
   const { inventory, updateStock, getItemById } = useInventory();
   const [bill, setBill] = useState<BillItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
-  const [printDate, setPrintDate] = useState('');
-  const [printTime, setPrintTime] = useState('');
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
-  const handlePrint = useCallback(() => {
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handlePrintPreview = () => {
     if (bill.length === 0) {
       toast({
         variant: "destructive",
@@ -30,16 +41,8 @@ export default function BillingPage() {
       });
       return;
     }
-    const now = new Date();
-    setPrintDate(now.toLocaleDateString());
-    setPrintTime(now.toLocaleTimeString());
-    
-    // We need to wait for state to update before printing
-    // for the new date/time to be rendered.
-    setTimeout(() => {
-      window.print();
-    }, 100);
-  }, [bill, toast]);
+    setIsPreviewOpen(true);
+  };
 
   const filteredInventory = useMemo(() => {
     return inventory.filter(item =>
@@ -239,7 +242,7 @@ export default function BillingPage() {
               <Button size="lg" className="w-full font-headline text-lg" onClick={handleCheckout} disabled={bill.length === 0}>
                 Finalize Bill
               </Button>
-              <Button size="lg" variant="outline" className="w-full" onClick={handlePrint} disabled={bill.length === 0}>
+              <Button size="lg" variant="outline" className="w-full" onClick={handlePrintPreview} disabled={bill.length === 0}>
                 <Printer className="mr-2 h-4 w-4" />
                 Print Bill
               </Button>
@@ -247,9 +250,26 @@ export default function BillingPage() {
           </Card>
         </div>
       </div>
-      <div id="printable-bill" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '100%' }}>
-        <PrintableBill bill={bill} total={total} date={printDate} time={printTime} />
-      </div>
+      
+      <Dialog open={isPreviewOpen} onOpenChange={setIsPreviewOpen}>
+        <DialogContent className="p-0">
+          <div id="printable-bill">
+            <div className="p-6">
+              <DialogHeader className="no-print mb-4">
+                <DialogTitle>Bill Preview</DialogTitle>
+                <DialogDescription>
+                  This is what your printed bill will look like.
+                </DialogDescription>
+              </DialogHeader>
+              <PrintableBill bill={bill} total={total} date={new Date().toLocaleDateString()} time={new Date().toLocaleTimeString()} />
+              <DialogFooter className="sm:justify-end no-print mt-6">
+                <Button variant="secondary" onClick={() => setIsPreviewOpen(false)}>Close</Button>
+                <Button onClick={handlePrint}>Confirm Print</Button>
+              </DialogFooter>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

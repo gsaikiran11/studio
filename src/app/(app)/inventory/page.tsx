@@ -10,9 +10,13 @@ import { Input } from '@/components/ui/input';
 import { Upload } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 
 function CsvImporter() {
-  const { setInventory } = useInventory();
+  const { inventory, setInventory } = useInventory();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -45,7 +49,7 @@ function CsvImporter() {
           };
         });
 
-        setInventory(newInventory);
+        setInventory([...inventory, ...newInventory]);
         toast({
           title: 'Import Successful',
           description: `${newInventory.length} items imported to inventory.`,
@@ -93,6 +97,101 @@ function CsvImporter() {
     </Card>
   );
 }
+
+const addItemSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  price: z.coerce.number().min(0.01, "Price must be greater than 0"),
+  stock: z.coerce.number().int().min(0, "Stock can't be negative"),
+});
+
+function AddItemForm() {
+  const { inventory, setInventory } = useInventory();
+  const { toast } = useToast();
+  
+  const form = useForm<z.infer<typeof addItemSchema>>({
+    resolver: zodResolver(addItemSchema),
+    defaultValues: {
+      name: "",
+      price: 0,
+      stock: 0,
+    },
+  });
+
+  function onSubmit(values: z.infer<typeof addItemSchema>) {
+    const newItem: InventoryItem = {
+      id: `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+      name: values.name,
+      price: values.price,
+      stock: values.stock,
+    };
+    setInventory([...inventory, newItem]);
+    toast({
+      title: "Item Added",
+      description: `${newItem.name} has been added to the inventory.`,
+    });
+    form.reset();
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="font-headline">Add Item Manually</CardTitle>
+        <CardDescription>
+          Fill out the form below to add a new item to your inventory.
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Item Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="e.g., Organic Bananas" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="price"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Price ($)</FormLabel>
+                    <FormControl>
+                      <Input type="number" step="0.01" placeholder="e.g., 0.99" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="stock"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Stock Quantity</FormLabel>
+                    <FormControl>
+                      <Input type="number" placeholder="e.g., 150" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            <Button type="submit">Add Item</Button>
+          </form>
+        </Form>
+      </CardContent>
+    </Card>
+  );
+}
+
 
 function InventoryList() {
   const { inventory } = useInventory();
@@ -144,7 +243,10 @@ function InventoryList() {
 export default function InventoryPage() {
   return (
     <div className="container mx-auto p-4 md:p-6 lg:p-8 space-y-8">
-      <CsvImporter />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <CsvImporter />
+        <AddItemForm />
+      </div>
       <InventoryList />
     </div>
   );

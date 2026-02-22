@@ -22,7 +22,14 @@ export default function BillingPage() {
   const [printTime, setPrintTime] = useState('');
 
   const handlePrint = useCallback(() => {
-    if (bill.length === 0) return;
+    if (bill.length === 0) {
+      toast({
+        variant: "destructive",
+        title: "Bill is empty",
+        description: "Add items to the bill before printing.",
+      });
+      return;
+    }
     const now = new Date();
     setPrintDate(now.toLocaleDateString());
     setPrintTime(now.toLocaleTimeString());
@@ -32,7 +39,7 @@ export default function BillingPage() {
     setTimeout(() => {
       window.print();
     }, 100);
-  }, [bill]);
+  }, [bill, toast]);
 
   const filteredInventory = useMemo(() => {
     return inventory.filter(item =>
@@ -240,7 +247,7 @@ export default function BillingPage() {
           </Card>
         </div>
       </div>
-      <div id="printable-bill">
+      <div id="printable-bill" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: '100%' }}>
         <PrintableBill bill={bill} total={total} date={printDate} time={printTime} />
       </div>
     </div>

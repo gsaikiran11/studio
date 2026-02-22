@@ -183,13 +183,7 @@ export default function BillingPage() {
         <div className="lg:col-span-1">
           <Card className="sticky top-20">
             <CardHeader>
-               <div className="flex justify-between items-center">
-                <CardTitle className="font-headline">Current Bill</CardTitle>
-                <Button variant="ghost" size="icon" onClick={handlePrint} disabled={bill.length === 0}>
-                  <Printer className="h-5 w-5" />
-                  <span className="sr-only">Print Bill</span>
-                </Button>
-              </div>
+              <CardTitle className="font-headline">Current Bill</CardTitle>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[400px]">
@@ -234,9 +228,13 @@ export default function BillingPage() {
                 <span>${total.toFixed(2)}</span>
               </div>
             </CardContent>
-            <CardFooter>
+            <CardFooter className="flex flex-col gap-2">
               <Button size="lg" className="w-full font-headline text-lg" onClick={handleCheckout} disabled={bill.length === 0}>
                 Finalize Bill
+              </Button>
+              <Button size="lg" variant="outline" className="w-full" onClick={handlePrint} disabled={bill.length === 0}>
+                <Printer className="mr-2 h-4 w-4" />
+                Print Bill
               </Button>
             </CardFooter>
           </Card>

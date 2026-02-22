@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Plus, Minus, Trash2, Search, Barcode, ShoppingBasket } from 'lucide-react';
+import { useState, useMemo, useCallback } from 'react';
+import { Plus, Minus, Trash2, Search, Barcode, ShoppingBasket, Printer } from 'lucide-react';
 import { useInventory } from '@/contexts/inventory-context';
 import type { BillItem, InventoryItem } from '@/types';
 import { Button } from '@/components/ui/button';
@@ -11,12 +11,28 @@ import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
+import { PrintableBill } from '@/components/printable-bill';
 
 export default function BillingPage() {
   const { inventory, updateStock, getItemById } = useInventory();
   const [bill, setBill] = useState<BillItem[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const { toast } = useToast();
+  const [printDate, setPrintDate] = useState('');
+  const [printTime, setPrintTime] = useState('');
+
+  const handlePrint = useCallback(() => {
+    if (bill.length === 0) return;
+    const now = new Date();
+    setPrintDate(now.toLocaleDateString());
+    setPrintTime(now.toLocaleTimeString());
+    
+    // We need to wait for state to update before printing
+    // for the new date/time to be rendered.
+    setTimeout(() => {
+      window.print();
+    }, 100);
+  }, [bill]);
 
   const filteredInventory = useMemo(() => {
     return inventory.filter(item =>
@@ -167,7 +183,13 @@ export default function BillingPage() {
         <div className="lg:col-span-1">
           <Card className="sticky top-20">
             <CardHeader>
-              <CardTitle className="font-headline">Current Bill</CardTitle>
+               <div className="flex justify-between items-center">
+                <CardTitle className="font-headline">Current Bill</CardTitle>
+                <Button variant="ghost" size="icon" onClick={handlePrint} disabled={bill.length === 0}>
+                  <Printer className="h-5 w-5" />
+                  <span className="sr-only">Print Bill</span>
+                </Button>
+              </div>
             </CardHeader>
             <CardContent>
               <ScrollArea className="h-[400px]">
@@ -219,6 +241,9 @@ export default function BillingPage() {
             </CardFooter>
           </Card>
         </div>
+      </div>
+      <div id="printable-bill">
+        <PrintableBill bill={bill} total={total} date={printDate} time={printTime} />
       </div>
     </div>
   );
